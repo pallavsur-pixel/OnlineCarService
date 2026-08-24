@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — Car Service Management</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>🔧 Car Service</h1>
+        <p>Create a new customer account</p>
+
+        <div id="alertBox" class="alert"></div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" placeholder="John Doe" required />
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group">
+                <label for="password">Password <small>(min 8 characters)</small></label>
+                <input type="password" id="password" placeholder="At least 8 characters" minlength="8" required />
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone</label>
+                <input type="tel" id="phone" placeholder="+91 9876543210" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Register</button>
+        </form>
+
+        <p style="margin-top:16px; text-align:center; font-size:.9rem;">
+            Already have an account? <a href="login.html">Sign in</a>
+        </p>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            fullName: document.getElementById('fullName').value.trim(),
+            email:    document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value,
+            phone:    document.getElementById('phone').value.trim()
+        };
+
+        try {
+            const res  = await fetch('/api/auth/register', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(payload)
+            });
+            const body = await res.json();
+
+            if (res.status === 201) {
+                showAlert('alertBox', 'Registration successful! Redirecting to login…', 'success');
+                setTimeout(() => window.location.href = 'login.html', 1500);
+            } else if (res.status === 409) {
+                showAlert('alertBox', 'Email already registered. Please sign in.');
+            } else {
+                const msg = body.message || 'Registration failed.';
+                showAlert('alertBox', msg);
+            }
+        } catch (err) {
+            showAlert('alertBox', 'Server error. Please try again.');
+        }
+    });
+</script>
+</body>
+</html>

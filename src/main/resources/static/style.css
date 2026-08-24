@@ -1,0 +1,231 @@
+/* ============================================================
+   Car Service Management — Shared Stylesheet
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+}
+
+/* ── Auth pages (login / register) ─────────────────────────── */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.auth-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.12);
+}
+
+.auth-card h1 { font-size: 1.8rem; margin-bottom: 8px; color: #1a73e8; }
+.auth-card p  { color: #666; margin-bottom: 24px; }
+
+/* ── Dashboard layout ───────────────────────────────────────── */
+.dashboard { display: flex; min-height: 100vh; }
+
+.sidebar {
+    width: 240px;
+    background: #1a1f36;
+    color: #c8d0e7;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 20px;
+}
+
+.sidebar-header {
+    padding: 24px 20px 16px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    margin-bottom: 8px;
+}
+
+.sidebar nav a {
+    display: block;
+    padding: 12px 20px;
+    color: #c8d0e7;
+    text-decoration: none;
+    border-radius: 6px;
+    margin: 2px 8px;
+    transition: background .15s;
+    font-size: .95rem;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active { background: #2d3561; color: #fff; }
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px 0;
+}
+
+.main-content {
+    flex: 1;
+    padding: 28px;
+    overflow-y: auto;
+}
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── Cards / sections ───────────────────────────────────────── */
+.card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+
+.card h2 { font-size: 1.25rem; margin-bottom: 18px; color: #1a1f36; }
+.card h3 { font-size: 1.05rem; margin-bottom: 14px; color: #444; }
+
+/* ── Stats grid ─────────────────────────────────────────────── */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+
+.stat-box .value { font-size: 2rem; font-weight: 700; color: #1a73e8; }
+.stat-box .label { color: #666; font-size: .85rem; margin-top: 4px; }
+
+/* ── Forms ─────────────────────────────────────────────────── */
+.form-group { margin-bottom: 16px; }
+
+label {
+    display: block;
+    font-weight: 600;
+    font-size: .9rem;
+    margin-bottom: 6px;
+    color: #444;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    font-size: .95rem;
+    color: #333;
+    transition: border-color .15s;
+    background: #fff;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26,115,232,.15);
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity .15s, transform .1s;
+}
+
+.btn:hover   { opacity: .9; transform: translateY(-1px); }
+.btn:active  { transform: translateY(0); }
+
+.btn-primary  { background: #1a73e8; color: #fff; }
+.btn-success  { background: #34a853; color: #fff; }
+.btn-danger   { background: #ea4335; color: #fff; }
+.btn-warning  { background: #fbbc04; color: #333; }
+.btn-sm       { padding: 6px 12px; font-size: .82rem; }
+.btn-full     { width: 100%; text-align: center; }
+.btn-logout   { background: rgba(255,255,255,.1); color: #c8d0e7; width: 100%; }
+.btn-logout:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+/* ── Tables ─────────────────────────────────────────────────── */
+.table-wrapper { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+thead tr { background: #f7f8fc; }
+
+th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid #e9ecef;
+}
+
+th { font-weight: 700; color: #555; font-size: .82rem; text-transform: uppercase; letter-spacing: .5px; }
+tbody tr:hover { background: #f7f8fc; }
+
+/* ── Status badges ──────────────────────────────────────────── */
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge-PENDING     { background: #fff3cd; color: #856404; }
+.badge-APPROVED    { background: #cfe2ff; color: #084298; }
+.badge-IN_PROGRESS { background: #fff3e0; color: #e65100; }
+.badge-COMPLETED   { background: #d1e7dd; color: #0a3622; }
+.badge-CANCELLED   { background: #f8d7da; color: #842029; }
+
+/* ── Alert messages ─────────────────────────────────────────── */
+.alert {
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: .9rem;
+    display: none;
+}
+
+.alert.show { display: block; }
+.alert-success { background: #d1e7dd; color: #0a3622; border: 1px solid #a3cfbb; }
+.alert-error   { background: #f8d7da; color: #842029; border: 1px solid #f1aeb5; }
+.alert-info    { background: #cfe2ff; color: #084298; border: 1px solid #9ec5fe; }
+
+/* ── Page titles ────────────────────────────────────────────── */
+.page-title { font-size: 1.5rem; font-weight: 700; color: #1a1f36; margin-bottom: 20px; }
+
+/* ── Inline form row ────────────────────────────────────────── */
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.form-row .form-group { flex: 1; min-width: 160px; }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .dashboard { flex-direction: column; }
+    .sidebar   { width: 100%; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}

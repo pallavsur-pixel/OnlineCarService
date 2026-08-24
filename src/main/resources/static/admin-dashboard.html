@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — Car Service</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-header">🔧 Admin Panel</div>
+        <nav>
+            <a href="#" data-section="sec-stats"    onclick="showSection('sec-stats')">📊 Statistics</a>
+            <a href="#" data-section="sec-customers" onclick="showSection('sec-customers')">👥 Customers</a>
+            <a href="#" data-section="sec-vehicles"  onclick="showSection('sec-vehicles')">🚗 Vehicles</a>
+            <a href="#" data-section="sec-requests"  onclick="showSection('sec-requests')">📋 Service Requests</a>
+            <a href="#" data-section="sec-payments"  onclick="showSection('sec-payments')">💳 Payments</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- Statistics -->
+        <section id="sec-stats" class="section active">
+            <div class="page-title">Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="value" id="statCustomers">—</div><div class="label">Total Customers</div></div>
+                <div class="stat-box"><div class="value" id="statRevenue">—</div><div class="label">Total Revenue</div></div>
+            </div>
+
+            <div class="card">
+                <h3>Requests by Status</h3>
+                <div class="table-wrapper">
+                    <table id="statusTable">
+                        <thead><tr><th>Status</th><th>Count</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Requests by Service Type</h3>
+                <div class="table-wrapper">
+                    <table id="typeTable">
+                        <thead><tr><th>Service Type</th><th>Count</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Customers -->
+        <section id="sec-customers" class="section">
+            <div class="page-title">Customers</div>
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="customersTable">
+                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Registered</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vehicles -->
+        <section id="sec-vehicles" class="section">
+            <div class="page-title">All Vehicles</div>
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="vehiclesTable">
+                        <thead><tr><th>ID</th><th>Customer</th><th>Make</th><th>Model</th><th>Year</th><th>Plate</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Service Requests -->
+        <section id="sec-requests" class="section">
+            <div class="page-title">All Service Requests</div>
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="requestsTable">
+                        <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Type</th><th>Package</th><th>Cost</th><th>Status</th><th>Date</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Payments -->
+        <section id="sec-payments" class="section">
+            <div class="page-title">All Payments</div>
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="paymentsTable">
+                        <thead><tr><th>ID</th><th>Customer ID</th><th>Service Type</th><th>Amount</th><th>Paid At</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+    requireRole('ADMIN');
+
+    async function loadStats() {
+        const res  = await apiFetch('/api/admin/stats', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const d = body.data;
+        document.getElementById('statCustomers').textContent = d.totalCustomers;
+        document.getElementById('statRevenue').textContent   = '₹' + (d.totalRevenue || 0);
+
+        const sTbody = document.querySelector('#statusTable tbody');
+        sTbody.innerHTML = Object.entries(d.requestsByStatus || {})
+            .map(([k,v]) => `<tr><td>${statusBadge(k)}</td><td>${v}</td></tr>`).join('');
+
+        const tTbody = document.querySelector('#typeTable tbody');
+        tTbody.innerHTML = Object.entries(d.vehiclesByServiceType || {})
+            .map(([k,v]) => `<tr><td>${formatServiceType(k)}</td><td>${v}</td></tr>`).join('');
+    }
+
+    async function loadCustomers() {
+        const res  = await apiFetch('/api/admin/customers', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const tbody = document.querySelector('#customersTable tbody');
+        tbody.innerHTML = (body.data || []).map(u => `
+            <tr><td>${u.id}</td><td>${u.fullName}</td><td>${u.email}</td><td>${u.phone}</td>
+            <td>${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : ''}</td></tr>`).join('');
+    }
+
+    async function loadVehicles() {
+        const res  = await apiFetch('/api/admin/vehicles', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const tbody = document.querySelector('#vehiclesTable tbody');
+        tbody.innerHTML = (body.data || []).map(v => `
+            <tr><td>${v.id}</td><td>${v.customerName}</td><td>${v.make}</td>
+            <td>${v.model}</td><td>${v.year}</td><td>${v.licensePlate}</td></tr>`).join('');
+    }
+
+    async function loadRequests() {
+        const res  = await apiFetch('/api/admin/service-requests', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const tbody = document.querySelector('#requestsTable tbody');
+        tbody.innerHTML = (body.data || []).map(r => `
+            <tr>
+                <td>${r.id}</td><td>${r.customerName}</td>
+                <td>${r.vehicle ? r.vehicle.make + ' ' + r.vehicle.model : ''}</td>
+                <td>${formatServiceType(r.serviceType)}</td>
+                <td>${formatTier(r.servicePackage)}</td>
+                <td>${r.estimatedCost != null ? '₹' + r.estimatedCost : '—'}</td>
+                <td>${statusBadge(r.status)}</td>
+                <td>${r.scheduledDate}</td>
+            </tr>`).join('');
+    }
+
+    async function loadPayments() {
+        const res  = await apiFetch('/api/admin/payments', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const tbody = document.querySelector('#paymentsTable tbody');
+        tbody.innerHTML = (body.data || []).map(p => `
+            <tr><td>${p.id}</td><td>${p.customerId}</td>
+            <td>${formatServiceType(p.serviceType)}</td>
+            <td>₹${p.amount}</td>
+            <td>${new Date(p.paidAt).toLocaleString()}</td></tr>`).join('');
+    }
+
+    document.querySelectorAll('.sidebar nav a').forEach(link => {
+        link.addEventListener('click', () => {
+            const id = link.getAttribute('data-section');
+            showSection(id);
+            if (id === 'sec-stats')     loadStats();
+            if (id === 'sec-customers') loadCustomers();
+            if (id === 'sec-vehicles')  loadVehicles();
+            if (id === 'sec-requests')  loadRequests();
+            if (id === 'sec-payments')  loadPayments();
+        });
+    });
+
+    loadStats();
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advisor Dashboard — Car Service</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-header">🔧 Service Advisor</div>
+        <nav>
+            <a href="#" data-section="sec-all-requests" onclick="showSection('sec-all-requests')">📋 All Requests</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <section id="sec-all-requests" class="section active">
+            <div class="page-title">All Service Requests</div>
+
+            <div id="mainAlert" class="alert"></div>
+
+            <!-- Approve modal inline -->
+            <div id="approvePanel" class="card" style="display:none">
+                <h3>Approve Request #<span id="approvingId"></span></h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Estimated Cost (₹)</label>
+                        <input type="number" id="approveAmount" min="0.01" step="0.01" placeholder="e.g. 4500" />
+                    </div>
+                </div>
+                <button class="btn btn-success" onclick="submitApproval()">Confirm Approval</button>
+                <button class="btn" onclick="hideApprovePanel()" style="margin-left:8px">Cancel</button>
+            </div>
+
+            <!-- Status update panel -->
+            <div id="statusPanel" class="card" style="display:none">
+                <h3>Update Status for Request #<span id="statusId"></span></h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>New Status</label>
+                        <select id="newStatusSelect">
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="submitStatusUpdate()">Update Status</button>
+                <button class="btn" onclick="hideStatusPanel()" style="margin-left:8px">Cancel</button>
+            </div>
+
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="requestsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Customer</th><th>Vehicle</th><th>Type</th>
+                                <th>Package</th><th>Est. Cost</th><th>Status</th><th>Date</th><th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+    requireRole('SERVICE_ADVISOR');
+
+    let currentApproveId = null;
+    let currentStatusId  = null;
+
+    async function loadRequests() {
+        const res  = await apiFetch('/api/service-requests', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const rows = body.data || [];
+        const tbody = document.querySelector('#requestsTable tbody');
+
+        tbody.innerHTML = rows.map(r => {
+            const approveBtn = r.status === 'PENDING'
+                ? `<button class="btn btn-success btn-sm" onclick="showApprovePanel(${r.id})">Approve</button> `
+                : '';
+            const rejectBtn = r.status === 'PENDING'
+                ? `<button class="btn btn-danger btn-sm" onclick="rejectRequest(${r.id})">Reject</button> `
+                : '';
+            const statusBtn = (r.status === 'APPROVED' || r.status === 'IN_PROGRESS')
+                ? `<button class="btn btn-warning btn-sm" onclick="showStatusPanel(${r.id}, '${r.status}')">Update</button>`
+                : '';
+
+            return `<tr>
+                <td>${r.id}</td>
+                <td>${r.customerName || ''}</td>
+                <td>${r.vehicle ? r.vehicle.make + ' ' + r.vehicle.model : ''}</td>
+                <td>${formatServiceType(r.serviceType)}</td>
+                <td>${formatTier(r.servicePackage)}</td>
+                <td>${r.estimatedCost != null ? '₹' + r.estimatedCost : '—'}</td>
+                <td>${statusBadge(r.status)}</td>
+                <td>${r.scheduledDate}</td>
+                <td>${approveBtn}${rejectBtn}${statusBtn}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function showApprovePanel(id) {
+        currentApproveId = id;
+        document.getElementById('approvingId').textContent = id;
+        document.getElementById('approvePanel').style.display = 'block';
+        document.getElementById('approveAmount').value = '';
+        window.scrollTo(0, 0);
+    }
+
+    function hideApprovePanel() {
+        document.getElementById('approvePanel').style.display = 'none';
+        currentApproveId = null;
+    }
+
+    async function submitApproval() {
+        const cost = parseFloat(document.getElementById('approveAmount').value);
+        if (!cost || cost <= 0) { alert('Enter a valid estimated cost.'); return; }
+
+        const res  = await apiFetch(`/api/service-requests/${currentApproveId}/approve`, {
+            method: 'POST', headers: getAuthHeaders(),
+            body: JSON.stringify({ estimatedCost: cost })
+        });
+        const body = await res.json();
+        if (res && res.ok) {
+            showAlert('mainAlert', `Request #${currentApproveId} approved.`, 'success');
+            hideApprovePanel();
+            loadRequests();
+        } else {
+            showAlert('mainAlert', body.message || 'Approval failed.');
+        }
+    }
+
+    async function rejectRequest(id) {
+        if (!confirm(`Reject request #${id}?`)) return;
+        const res  = await apiFetch(`/api/service-requests/${id}/reject`, { method: 'POST', headers: getAuthHeaders() });
+        const body = await res.json();
+        if (res && res.ok) { showAlert('mainAlert', `Request #${id} rejected.`, 'success'); loadRequests(); }
+        else showAlert('mainAlert', body.message || 'Rejection failed.');
+    }
+
+    function showStatusPanel(id, currentStatus) {
+        currentStatusId = id;
+        document.getElementById('statusId').textContent = id;
+        // Populate allowed next statuses based on current
+        const sel = document.getElementById('newStatusSelect');
+        sel.innerHTML = '';
+        if (currentStatus === 'APPROVED')    sel.innerHTML = '<option value="IN_PROGRESS">In Progress</option>';
+        if (currentStatus === 'IN_PROGRESS') sel.innerHTML = '<option value="COMPLETED">Completed</option>';
+        document.getElementById('statusPanel').style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+
+    function hideStatusPanel() {
+        document.getElementById('statusPanel').style.display = 'none';
+        currentStatusId = null;
+    }
+
+    async function submitStatusUpdate() {
+        const newStatus = document.getElementById('newStatusSelect').value;
+        const res  = await apiFetch(`/api/service-requests/${currentStatusId}/status`, {
+            method: 'PUT', headers: getAuthHeaders(),
+            body: JSON.stringify({ newStatus })
+        });
+        const body = await res.json();
+        if (res && res.ok) {
+            showAlert('mainAlert', `Status updated to ${newStatus}.`, 'success');
+            hideStatusPanel();
+            loadRequests();
+        } else {
+            showAlert('mainAlert', body.message || 'Update failed.');
+        }
+    }
+
+    loadRequests();
+</script>
+</body>
+</html>

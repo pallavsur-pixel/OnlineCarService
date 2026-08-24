@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Dashboard — Car Service</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">🔧 Car Service</div>
+        <nav>
+            <a href="#" data-section="sec-vehicles"     onclick="showSection('sec-vehicles')">🚗 My Vehicles</a>
+            <a href="#" data-section="sec-book"         onclick="showSection('sec-book')">📅 Book Service</a>
+            <a href="#" data-section="sec-requests"     onclick="showSection('sec-requests')">📋 My Requests</a>
+            <a href="#" data-section="sec-notifications" onclick="showSection('sec-notifications')">🔔 Notifications</a>
+            <a href="#" data-section="sec-payments"     onclick="showSection('sec-payments')">💳 Payment History</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+
+        <!-- My Vehicles -->
+        <section id="sec-vehicles" class="section active">
+            <div class="page-title">My Vehicles</div>
+
+            <div class="card">
+                <h3>Add New Vehicle</h3>
+                <div id="vehicleAlert" class="alert"></div>
+                <form id="addVehicleForm">
+                    <div class="form-row">
+                        <div class="form-group"><label>Make</label><input id="vMake" placeholder="Toyota" required /></div>
+                        <div class="form-group"><label>Model</label><input id="vModel" placeholder="Camry" required /></div>
+                        <div class="form-group"><label>Year</label><input id="vYear" type="number" min="1900" placeholder="2020" required /></div>
+                        <div class="form-group"><label>License Plate</label><input id="vPlate" placeholder="MH01AB1234" required /></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Vehicle</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Registered Vehicles</h3>
+                <div class="table-wrapper">
+                    <table id="vehiclesTable">
+                        <thead><tr><th>Make</th><th>Model</th><th>Year</th><th>Plate</th><th>Actions</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Book Service -->
+        <section id="sec-book" class="section">
+            <div class="page-title">Book a Service</div>
+            <div class="card">
+                <div id="bookAlert" class="alert"></div>
+                <form id="bookForm">
+                    <div class="form-group">
+                        <label>Vehicle</label>
+                        <select id="bookVehicle" required></select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Service Type</label>
+                            <select id="bookType" required>
+                                <option value="">-- Select --</option>
+                                <option value="OIL_CHANGE">Oil Change</option>
+                                <option value="BRAKE_SERVICE">Brake Service</option>
+                                <option value="ENGINE_REPAIR">Engine Repair</option>
+                                <option value="AC_SERVICE">AC Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Package Tier</label>
+                            <select id="bookTier" required>
+                                <option value="">-- Select --</option>
+                                <option value="BASIC">Basic</option>
+                                <option value="STANDARD">Standard</option>
+                                <option value="PREMIUM">Premium</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Scheduled Date</label>
+                            <input type="date" id="bookDate" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Book Service</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- My Requests -->
+        <section id="sec-requests" class="section">
+            <div class="page-title">My Service Requests</div>
+            <div class="card">
+                <div id="requestAlert" class="alert"></div>
+                <div class="table-wrapper">
+                    <table id="requestsTable">
+                        <thead><tr><th>ID</th><th>Vehicle</th><th>Type</th><th>Package</th><th>Cost</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Notifications -->
+        <section id="sec-notifications" class="section">
+            <div class="page-title">Notifications</div>
+            <div class="card" id="notifList">
+                <p style="color:#666">Loading…</p>
+            </div>
+        </section>
+
+        <!-- Payment History -->
+        <section id="sec-payments" class="section">
+            <div class="page-title">Payment History</div>
+            <div class="card">
+                <div class="table-wrapper">
+                    <table id="paymentsTable">
+                        <thead><tr><th>ID</th><th>Service Type</th><th>Amount</th><th>Paid At</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+    requireRole('CUSTOMER');
+
+    // ── Load data on section open ─────────────────────────────
+    let vehicles = [];
+
+    async function loadVehicles() {
+        const res  = await apiFetch('/api/vehicles', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        vehicles   = body.data || [];
+        renderVehicles();
+        populateVehicleSelect();
+    }
+
+    function renderVehicles() {
+        const tbody = document.querySelector('#vehiclesTable tbody');
+        tbody.innerHTML = vehicles.map(v => `
+            <tr>
+                <td>${v.make}</td><td>${v.model}</td><td>${v.year}</td><td>${v.licensePlate}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="deleteVehicle(${v.id})">Delete</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    function populateVehicleSelect() {
+        const sel = document.getElementById('bookVehicle');
+        sel.innerHTML = '<option value="">-- Select Vehicle --</option>' +
+            vehicles.map(v => `<option value="${v.id}">${v.make} ${v.model} (${v.licensePlate})</option>`).join('');
+    }
+
+    async function deleteVehicle(id) {
+        if (!confirm('Delete this vehicle?')) return;
+        const res = await apiFetch(`/api/vehicles/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+        if (res && res.ok) loadVehicles();
+        else showAlert('vehicleAlert', 'Could not delete vehicle.');
+    }
+
+    document.getElementById('addVehicleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            make:         document.getElementById('vMake').value.trim(),
+            model:        document.getElementById('vModel').value.trim(),
+            year:         parseInt(document.getElementById('vYear').value),
+            licensePlate: document.getElementById('vPlate').value.trim()
+        };
+        const res  = await apiFetch('/api/vehicles', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(payload) });
+        const body = await res.json();
+        if (res.ok) { showAlert('vehicleAlert', 'Vehicle added!', 'success'); e.target.reset(); loadVehicles(); }
+        else showAlert('vehicleAlert', body.message || 'Failed to add vehicle.');
+    });
+
+    // ── Book service ──────────────────────────────────────────
+    // Set minimum date to tomorrow
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('bookDate').min = tomorrow.toISOString().split('T')[0];
+
+    document.getElementById('bookForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            vehicleId:      parseInt(document.getElementById('bookVehicle').value),
+            serviceType:    document.getElementById('bookType').value,
+            servicePackage: document.getElementById('bookTier').value,
+            scheduledDate:  document.getElementById('bookDate').value
+        };
+        const res  = await apiFetch('/api/service-requests', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(payload) });
+        const body = await res.json();
+        if (res && res.ok) {
+            showAlert('bookAlert', 'Service booked successfully!', 'success');
+            e.target.reset();
+        } else {
+            showAlert('bookAlert', body.message || 'Booking failed.');
+        }
+    });
+
+    // ── My requests ───────────────────────────────────────────
+    async function loadRequests() {
+        const res  = await apiFetch('/api/service-requests/my', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const rows = (body.data || []);
+        const tbody = document.querySelector('#requestsTable tbody');
+        tbody.innerHTML = rows.map(r => {
+            const payBtn = r.status === 'COMPLETED'
+                ? `<button class="btn btn-success btn-sm" onclick="payNow(${r.id}, ${r.estimatedCost || 0})">Pay</button>`
+                : '';
+            return `<tr>
+                <td>${r.id}</td>
+                <td>${r.vehicle ? r.vehicle.make + ' ' + r.vehicle.model : ''}</td>
+                <td>${formatServiceType(r.serviceType)}</td>
+                <td>${formatTier(r.servicePackage)}</td>
+                <td>${r.estimatedCost != null ? '₹' + r.estimatedCost : '—'}</td>
+                <td>${statusBadge(r.status)}</td>
+                <td>${r.scheduledDate}</td>
+                <td>${payBtn}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function payNow(serviceRequestId, amount) {
+        const amt = parseFloat(prompt('Confirm payment amount:', amount));
+        if (!amt || amt <= 0) return;
+        const res  = await apiFetch('/api/payments', {
+            method: 'POST', headers: getAuthHeaders(),
+            body: JSON.stringify({ serviceRequestId, amount: amt })
+        });
+        const body = await res.json();
+        if (res && res.ok) { showAlert('requestAlert', 'Payment successful!', 'success'); loadRequests(); }
+        else showAlert('requestAlert', body.message || 'Payment failed.');
+    }
+
+    // ── Notifications ─────────────────────────────────────────
+    async function loadNotifications() {
+        const res  = await apiFetch('/api/notifications/my', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const list = body.data || [];
+        const container = document.getElementById('notifList');
+        if (list.length === 0) {
+            container.innerHTML = '<p style="color:#666">No notifications yet.</p>';
+        } else {
+            container.innerHTML = list.map(n => `
+                <div style="padding:12px 0; border-bottom:1px solid #eee;">
+                    <strong style="font-size:.8rem;color:#888">${n.type}</strong>
+                    <p style="margin:4px 0">${n.message}</p>
+                    <small style="color:#aaa">${new Date(n.createdAt).toLocaleString()}</small>
+                </div>`).join('');
+        }
+    }
+
+    // ── Payment history ───────────────────────────────────────
+    async function loadPayments() {
+        const res  = await apiFetch('/api/payments/my', { headers: getAuthHeaders() });
+        if (!res) return;
+        const body = await res.json();
+        const tbody = document.querySelector('#paymentsTable tbody');
+        tbody.innerHTML = (body.data || []).map(p => `
+            <tr>
+                <td>${p.id}</td>
+                <td>${formatServiceType(p.serviceType)}</td>
+                <td>₹${p.amount}</td>
+                <td>${new Date(p.paidAt).toLocaleString()}</td>
+            </tr>`).join('');
+    }
+
+    // ── Section switching with data loads ─────────────────────
+    document.querySelectorAll('.sidebar nav a').forEach(link => {
+        link.addEventListener('click', () => {
+            const id = link.getAttribute('data-section');
+            showSection(id);
+            if (id === 'sec-vehicles')      loadVehicles();
+            if (id === 'sec-book')          { loadVehicles(); }
+            if (id === 'sec-requests')      loadRequests();
+            if (id === 'sec-notifications') loadNotifications();
+            if (id === 'sec-payments')      loadPayments();
+        });
+    });
+
+    // Initial load
+    loadVehicles();
+</script>
+</body>
+</html>

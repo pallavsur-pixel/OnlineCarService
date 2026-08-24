@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Car Service Management</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-card">
+        <h1>🔧 Car Service</h1>
+        <p>Sign in to your account</p>
+
+        <div id="alertBox" class="alert"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Password" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <p style="margin-top:16px; text-align:center; font-size:.9rem;">
+            No account? <a href="register.html">Register here</a>
+        </p>
+    </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    // Redirect if already logged in
+    if (getToken()) {
+        const role = getRole();
+        if (role === 'CUSTOMER')        window.location.href = 'customer-dashboard.html';
+        else if (role === 'SERVICE_ADVISOR') window.location.href = 'advisor-dashboard.html';
+        else if (role === 'ADMIN')      window.location.href = 'admin-dashboard.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email    = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ email, password })
+            });
+
+            const body = await res.json();
+
+            if (res.ok) {
+                localStorage.setItem('token', body.data.token);
+                localStorage.setItem('role',  body.data.role);
+
+                const role = body.data.role;
+                if (role === 'CUSTOMER')        window.location.href = 'customer-dashboard.html';
+                else if (role === 'SERVICE_ADVISOR') window.location.href = 'advisor-dashboard.html';
+                else if (role === 'ADMIN')      window.location.href = 'admin-dashboard.html';
+                else showAlert('alertBox', 'Unknown role: ' + role);
+            } else {
+                showAlert('alertBox', body.message || 'Invalid email or password');
+            }
+        } catch (err) {
+            showAlert('alertBox', 'Server error. Please try again.');
+        }
+    });
+</script>
+</body>
+</html>
